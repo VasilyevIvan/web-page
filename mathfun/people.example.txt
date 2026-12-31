@@ -1,0 +1,11 @@
+# Math-Fun circle: one person per line, by MacTutor id (the last part of
+# https://mathshistory.st-andrews.ac.uk/Biographies/<id>/).
+#
+# Optional fields after "|", separated by ";":
+#   match=Emmy Noether,E. Noether   names to look for on the shelves (default: the id's surname)
+#   region=Islamic world             override the region used by the timeline
+#   fact=...                         an interesting fact of your own (repeatable)
+#
+# The real list (people.txt) is not committed; it travels inside the encrypted data.
+Noether_Emmy | match=Emmy Noether,E. Noether
+Gauss

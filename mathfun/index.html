@@ -1,0 +1,565 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Math-Fun</title>
+    <meta name="robots" content="noindex, nofollow">
+    <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        :root { --fg: #000; --bg: #fff; --muted: #666; --line: #e0e0e0; --soft: #f5f5f5; }
+        html, body { height: 100%; }
+        body { font-family: 'Montserrat', sans-serif; line-height: 1.6; color: var(--fg); background: var(--bg); }
+        button { font: inherit; color: inherit; }
+        a { color: inherit; }
+        .top { border-bottom: 2px solid var(--fg); background: var(--bg); position: sticky; top: 0; z-index: 5; }
+        .top .in { max-width: 1100px; margin: 0 auto; padding: 14px 16px 0; display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 24px; }
+        .brand { font-size: 1.4rem; font-weight: 700; letter-spacing: -0.01em; cursor: pointer; }
+        nav { display: flex; flex-wrap: wrap; gap: 2px; }
+        nav button { border: 0; background: none; padding: 6px 10px 8px; font-size: 0.85rem; font-weight: 500; cursor: pointer; border-bottom: 3px solid transparent; }
+        nav button[aria-current=page] { border-bottom-color: var(--fg); font-weight: 700; }
+        nav button:disabled { color: #aaa; cursor: default; }
+        nav .sep { width: 1px; background: var(--line); margin: 6px 6px 10px; }
+        main { max-width: 1100px; margin: 0 auto; padding: 24px 16px 64px; }
+        main.wide { max-width: none; padding: 0; }
+        main.tlw { max-width: none; }
+        h2.sec { font-size: 0.72rem; font-weight: 600; letter-spacing: 0.12em; text-transform: uppercase; color: var(--muted); margin: 28px 0 10px; }
+        h2.sec:first-child { margin-top: 0; }
+        .muted { color: var(--muted); }
+        .empty { padding: 40px 0; color: var(--muted); }
+        .box { border: 2px solid var(--fg); padding: 14px 16px; }
+        .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
+        .pill { font-size: 0.7rem; padding: 1px 7px; border: 1px solid var(--line); background: var(--soft); white-space: nowrap; }
+        .btn { font-size: 0.78rem; padding: 4px 10px; border: 1px solid var(--fg); background: var(--bg); cursor: pointer; white-space: nowrap; }
+        .btn[aria-pressed=true] { background: var(--fg); color: var(--bg); }
+        input[type=search], select { font: inherit; font-size: 0.9rem; padding: 8px 10px; border: 1px solid var(--fg); background: var(--bg); }
+
+        /* people cards */
+        .people { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 12px; }
+        .pcard { display: grid; grid-template-columns: 56px 1fr; gap: 12px; border: 1px solid var(--fg); padding: 10px; cursor: pointer; background: var(--bg); text-align: left; }
+        .pcard:hover { background: var(--soft); }
+        .pcard img, .pcard .noimg { width: 56px; height: 68px; object-fit: cover; filter: grayscale(1); background: var(--soft); }
+        .pcard b { display: block; font-size: 0.95rem; line-height: 1.25; }
+        .pcard small { display: block; font-size: 0.75rem; color: var(--muted); }
+        .ctl { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 16px; }
+        .ctl input[type=search] { flex: 1 1 240px; min-width: 0; }
+
+        /* person page */
+        .person-head { display: grid; grid-template-columns: 150px 1fr; gap: 24px; align-items: start; }
+        .person-head img { width: 150px; filter: grayscale(1); border: 1px solid var(--fg); }
+        .person-head.small img { width: 90px; }
+        .person-head h1 { font-size: 2rem; line-height: 1.15; }
+        .person-head .life { font-size: 0.9rem; color: var(--muted); margin: 6px 0 10px; }
+        .person-head .summary { font-size: 1.02rem; }
+        .back { border: 0; background: none; cursor: pointer; font-size: 0.8rem; color: var(--muted); margin-bottom: 14px; }
+        .story { display: grid; grid-template-columns: 104px minmax(0, 1fr) auto; gap: 12px; border-top: 1px solid var(--line); padding: 10px 0; }
+        .story.read .s-body { opacity: 0.55; }
+        .story .shelf { font-size: 0.64rem; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; }
+        .story .shelf small { display: block; font-weight: 400; color: var(--muted); letter-spacing: 0; }
+        .story a.t, .story button.t { font-weight: 600; text-decoration: none; border: 0; background: none; cursor: pointer; text-align: left; padding: 0; }
+        .story a.t:hover, .story button.t:hover { text-decoration: underline; }
+        .story .d { font-size: 0.82rem; color: var(--muted); overflow-wrap: anywhere; }
+        .story .s-body { overflow-wrap: anywhere; }
+        .story .acts { display: flex; gap: 4px; align-items: start; }
+        .links { display: flex; flex-wrap: wrap; gap: 6px; }
+        .plink { font-size: 0.8rem; padding: 2px 9px; border: 1px solid var(--line); background: var(--bg); cursor: pointer; text-decoration: none; }
+        .plink.in { border-color: var(--fg); font-weight: 600; }
+        .plink small { color: var(--muted); margin-left: 4px; }
+        .places li { list-style: none; font-size: 0.88rem; padding: 2px 0; }
+        .places li span { display: inline-block; width: 64px; font-size: 0.7rem; text-transform: uppercase; letter-spacing: 0.06em; color: var(--muted); }
+        .bio { font-size: 0.95rem; max-width: 760px; }
+        .bio p { margin: 0 0 0.9em; }
+        .bio blockquote { margin: 0 0 0.9em; padding-left: 14px; border-left: 3px solid var(--fg); font-style: italic; }
+        .bio a { text-decoration: underline dotted; cursor: pointer; }
+        .bio a.in { font-weight: 600; text-decoration: underline; }
+        .bio.clip { max-height: 260px; overflow: hidden; -webkit-mask-image: linear-gradient(#000 60%, transparent); mask-image: linear-gradient(#000 60%, transparent); }
+        .quote { font-style: italic; border-left: 3px solid var(--fg); padding-left: 14px; margin-bottom: 10px; font-size: 0.92rem; }
+        .facts li { margin: 0 0 6px 18px; font-size: 0.92rem; }
+
+        /* map */
+        .mapwrap { position: relative; height: calc(100vh - 64px); min-height: 420px; background: #fafafa; overflow: hidden; touch-action: none; }
+        #map { width: 100%; height: 100%; display: block; cursor: grab; }
+        #map.drag { cursor: grabbing; }
+        #map .land { fill: #e6e6e6; stroke: #bdbdbd; vector-effect: non-scaling-stroke; stroke-width: 0.6; }
+        #map .grat { stroke: #eee; vector-effect: non-scaling-stroke; stroke-width: 1; fill: none; }
+        #map .dot { fill: #000; stroke: #fff; vector-effect: non-scaling-stroke; stroke-width: 1.5; cursor: pointer; }
+        #map .dot.hl { fill: #fff; stroke: #000; stroke-width: 2.5; }
+        #map .path { fill: none; stroke: #000; vector-effect: non-scaling-stroke; stroke-width: 1.5; stroke-dasharray: 4 3; }
+        #map text { font-size: 12px; font-weight: 600; paint-order: stroke; stroke: #fafafa; stroke-width: 3px; pointer-events: none; }
+        .mapbar { position: absolute; left: 12px; right: 12px; top: 12px; display: flex; flex-wrap: wrap; gap: 8px; align-items: center; pointer-events: none; }
+        .mapbar > * { pointer-events: auto; }
+        .mapbar .cent { background: var(--bg); border: 1px solid var(--fg); padding: 6px 12px; display: flex; gap: 10px; align-items: center; font-size: 0.85rem; flex: 1 1 320px; max-width: 560px; }
+        .mapbar .cent input { flex: 1; accent-color: #000; }
+        .mapbar .cent b { min-width: 104px; }
+        .zoom { position: absolute; right: 12px; bottom: 16px; display: flex; flex-direction: column; gap: 4px; }
+        .zoom button { width: 34px; height: 34px; border: 1px solid var(--fg); background: var(--bg); font-size: 1.1rem; cursor: pointer; }
+        .panel { position: absolute; left: 12px; bottom: 16px; width: min(360px, calc(100% - 70px)); max-height: 55%; overflow: auto; background: var(--bg); border: 2px solid var(--fg); padding: 12px 14px; font-size: 0.85rem; }
+        .panel h3 { font-size: 0.95rem; margin-bottom: 4px; padding-right: 20px; }
+        .panel .x { position: absolute; right: 6px; top: 4px; border: 0; background: none; font-size: 1.2rem; cursor: pointer; }
+        .panel .row { display: flex; justify-content: space-between; gap: 8px; padding: 3px 0; border-top: 1px solid var(--line); }
+        .panel .row button { border: 0; background: none; cursor: pointer; font-weight: 600; text-align: left; padding: 0; }
+
+        /* timeline */
+        .tl { overflow-x: auto; border: 1px solid var(--line); }
+        .tl-in { position: relative; }
+        .tl-axis { position: sticky; top: 0; height: 26px; border-bottom: 1px solid var(--fg); background: var(--bg); }
+        .tl-axis span { position: absolute; top: 4px; font-size: 0.7rem; color: var(--muted); transform: translateX(-50%); }
+        .tl-row { position: relative; border-bottom: 1px solid var(--line); }
+        .tl-row h4 { position: sticky; left: 0; display: inline-block; font-size: 0.66rem; font-weight: 600; letter-spacing: 0.1em; text-transform: uppercase; background: rgba(255,255,255,0.9); padding: 4px 8px; z-index: 1; }
+        .tl-grid { position: absolute; top: 0; bottom: 0; width: 1px; background: #f0f0f0; }
+        .tl-bar { position: absolute; height: 24px; border: 1px solid var(--fg); background: var(--bg); font-size: 0.72rem; font-weight: 600; padding: 2px 6px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; cursor: pointer; text-align: left; }
+        .tl-bar:hover { background: var(--fg); color: var(--bg); }
+        .tl-bar.dim { border-style: dashed; }
+
+        /* shelves and reader */
+        .shelf-frame { width: 100%; height: calc(100vh - 64px); border: 0; display: block; }
+        .reader { position: fixed; inset: 0; background: var(--bg); z-index: 20; display: flex; flex-direction: column; }
+        .reader[hidden] { display: none; }
+        .reader .bar { display: flex; gap: 6px; align-items: center; padding: 8px 12px; border-bottom: 2px solid var(--fg); }
+        .reader .bar b { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+        .reader iframe { flex: 1; border: 0; width: 100%; }
+        @media (max-width: 700px) {
+            .grid2 { grid-template-columns: 1fr; }
+            .person-head { grid-template-columns: 90px 1fr; gap: 14px; }
+            .person-head img { width: 90px; }
+            .person-head h1 { font-size: 1.4rem; }
+            .story { grid-template-columns: minmax(0, 1fr); gap: 4px; }
+            .story .shelf small { display: inline; margin-left: 6px; }
+        }
+    </style>
+</head>
+<body>
+<div class="top"><div class="in">
+    <div class="brand" data-go="home">Math-Fun</div>
+    <nav id="nav">
+        <button data-go="home">Home</button>
+        <button data-go="circle">Circle</button>
+        <button data-go="map">Map</button>
+        <button data-go="timeline">Timeline</button>
+        <span class="sep"></span>
+        <button data-go="mi">Intelligencer</button>
+        <button data-go="twf">TWF</button>
+        <button disabled title="Coming from your Obsidian notes">Articles</button>
+    </nav>
+</div></div>
+<main id="main"><p class="empty">Loading…</p></main>
+
+<div class="reader" id="reader" hidden>
+    <div class="bar">
+        <button class="btn" id="r-close">✕ Close</button>
+        <b id="r-title"></b>
+        <button class="btn" id="r-read" aria-pressed="false">Read</button>
+        <button class="btn" id="r-star" aria-pressed="false">★</button>
+        <a class="btn" id="r-ext" target="_blank" rel="noopener">Original ↗</a>
+    </div>
+    <iframe id="r-frame" title="Reader"></iframe>
+</div>
+
+<script>
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
+const yr = y => y == null ? '?' : y < 0 ? `${-y} BC` : String(y);
+const life = p => `${yr(p.born)} – ${p.died == null && p.born > 1900 ? '' : yr(p.died)}`;
+const century = y => { const c = y < 0 ? Math.floor(-y / 100) + 1 : Math.floor((y - 1) / 100) + 1; return `${roman(c)} c.${y < 0 ? ' BC' : ''}`; };
+const roman = n => [['M', 1000], ['CM', 900], ['D', 500], ['CD', 400], ['C', 100], ['XC', 90], ['L', 50], ['XL', 40], ['X', 10], ['IX', 9], ['V', 5], ['IV', 4], ['I', 1]].reduce((s, [r, v]) => { while (n >= v) { s += r; n -= v; } return s; }, '');
+const MT = id => `https://mathshistory.st-andrews.ac.uk/Biographies/${id}/`;
+try { navigator.storage?.persist?.(); } catch (e) {}
+
+// Marks are shared with the shelves: same keys as the Intelligencer and TWF pages.
+const STORE = { mi: 'mi-library-v1', twf: 'twf-library-v1' };
+const marks = shelf => { try { return JSON.parse(localStorage.getItem(STORE[shelf])) || {}; } catch (e) { return {}; } };
+const mark = (shelf, id) => marks(shelf)[id] || {};
+function toggle(shelf, id, field) {
+    const m = marks(shelf); m[id] ||= {}; m[id][field] = !m[id][field];
+    try { localStorage.setItem(STORE[shelf], JSON.stringify(m)); } catch (e) {}
+    return m[id][field];
+}
+
+let hub, people = [], byId = {}, land = '';
+const inCircle = id => !!byId[id];
+
+// ---------------------------------------------------------------- routing
+function go(route, replace) {
+    const h = '#' + route;
+    if (location.hash !== h) (replace ? history.replaceState : history.pushState).call(history, null, '', h);
+    render();
+}
+window.addEventListener('popstate', render);
+document.addEventListener('click', e => {
+    const g = e.target.closest('[data-go]');
+    if (g) { e.preventDefault(); go(g.dataset.go); }
+    const a = e.target.closest('.bio a[data-mt]');
+    if (a) { e.preventDefault(); inCircle(a.dataset.mt) ? go('p=' + a.dataset.mt) : window.open(MT(a.dataset.mt), '_blank', 'noopener'); }
+});
+
+function render() {
+    const r = location.hash.slice(1) || 'home';
+    const [view, arg] = r.split('=');
+    const main = $('main');
+    main.className = ['map', 'mi', 'twf'].includes(view) ? 'wide' : view === 'timeline' ? 'tlw' : '';
+    const nav = view === 'p' ? 'circle' : view;
+    document.querySelectorAll('nav button[data-go]').forEach(b => b.dataset.go === nav ? b.setAttribute('aria-current', 'page') : b.removeAttribute('aria-current'));
+    ({ home: viewHome, circle: viewCircle, p: () => viewPerson(decodeURIComponent(arg || '')), map: viewMap, timeline: viewTimeline, mi: () => viewShelf('mi'), twf: () => viewShelf('twf') }[view] || viewHome)(main);
+    if (view !== 'map') window.scrollTo(0, 0);
+}
+
+// ---------------------------------------------------------------- small pieces
+const portrait = (p, cls = '') => p.portrait ? `<img src="${p.portrait}" alt="" class="${cls}" loading="lazy">` : `<div class="noimg ${cls}"></div>`;
+const pcard = p => `<button class="pcard" data-go="p=${esc(p.id)}">${portrait(p)}<div><b>${esc(p.name)}</b><small>${esc(life(p))}</small><small>${esc(p.country || p.region)}</small></div></button>`;
+
+function storyRow(s) {
+    const m = mark(s.shelf, s.id), shelfName = s.shelf === 'mi' ? 'Intelligencer' : 'TWF';
+    const title = s.shelf === 'mi'
+        ? `<a class="t" href="https://doi.org/${esc(s.id)}" target="_blank" rel="noopener">${esc(s.title)}</a>`
+        : `<button class="t" data-week="${s.id}">${esc(s.title)}</button>`;
+    const desc = s.shelf === 'mi' ? [s.sub, (s.authors || []).join(', ')].filter(Boolean).join(' · ') : `${s.mentions} mentions · ${s.sub}`;
+    return `<div class="story ${m.read ? 'read' : ''}" data-shelf="${s.shelf}" data-id="${esc(s.id)}">
+        <div class="shelf">${shelfName}<small>${s.year || ''}</small></div>
+        <div class="s-body">${title}<div class="d">${esc(desc.length > 220 ? desc.slice(0, 220) + '…' : desc)}</div></div>
+        <div class="acts"><button class="btn" data-a="read" aria-pressed="${!!m.read}">Read</button><button class="btn" data-a="star" aria-pressed="${!!m.star}">★</button></div>
+    </div>`;
+}
+function wireStories(root, rerender) {
+    root.addEventListener('click', e => {
+        const b = e.target.closest('.story [data-a]');
+        if (b) { const s = b.closest('.story'); toggle(s.dataset.shelf, s.dataset.id, b.dataset.a); rerender(); return; }
+        const w = e.target.closest('[data-week]');
+        if (w) openWeek(+w.dataset.week, rerender);
+    });
+}
+
+// TWF issues open in a reader, like on the TWF shelf.
+let readerWeek = null, readerDone = null;
+function openWeek(n, done) {
+    readerWeek = n; readerDone = done;
+    $('r-title').textContent = `This Week's Finds — Week ${n}`;
+    const url = `https://math.ucr.edu/home/baez/week${n}.html`;
+    $('r-frame').src = url; $('r-ext').href = url;
+    syncReader(); $('reader').hidden = false; document.body.style.overflow = 'hidden';
+}
+function syncReader() { const m = mark('twf', readerWeek); $('r-read').setAttribute('aria-pressed', !!m.read); $('r-star').setAttribute('aria-pressed', !!m.star); }
+function closeReader() { $('reader').hidden = true; $('r-frame').src = 'about:blank'; document.body.style.overflow = ''; readerDone?.(); }
+$('r-close').onclick = closeReader;
+$('r-read').onclick = () => { toggle('twf', readerWeek, 'read'); syncReader(); };
+$('r-star').onclick = () => { toggle('twf', readerWeek, 'star'); syncReader(); };
+document.addEventListener('keydown', e => { if (e.key === 'Escape' && !$('reader').hidden) closeReader(); });
+
+// ---------------------------------------------------------------- home
+function dayKey(d = new Date()) { return d.toISOString().slice(0, 10); }
+function hashStr(s) { let h = 2166136261; for (const c of s) h = Math.imul(h ^ c.charCodeAt(0), 16777619); return h >>> 0; }
+function viewHome(main) {
+    const today = dayKey(), md = today.slice(5);
+    const allStories = people.flatMap(p => p.stories.map(s => ({ ...s, person: p })));
+    // one reading for the day, from what your circle is in and you haven't read yet
+    let pick = null, saved = null;
+    try { saved = JSON.parse(localStorage.getItem('mf-library-today')); } catch (e) {}
+    if (saved?.date === today) pick = allStories.find(s => s.shelf === saved.shelf && String(s.id) === String(saved.id) && s.person.id === saved.p);
+    if (!pick) {
+        const pool = allStories.filter(s => !mark(s.shelf, s.id).read);
+        if (pool.length) {
+            pick = pool[Math.floor(Math.random() * pool.length)];
+            try { localStorage.setItem('mf-library-today', JSON.stringify({ date: today, shelf: pick.shelf, id: pick.id, p: pick.person.id })); } catch (e) {}
+        }
+    }
+    const pod = people.length ? people[hashStr(today) % people.length] : null;
+    const dated = people.flatMap(p => [['born', p.born_date], ['died', p.died_date]].filter(([, d]) => d && !d.startsWith('-') && d.slice(5) !== '01-01').map(([k, d]) => ({ p, k, d })));
+    const onDay = dated.filter(x => x.d.slice(5) === md);
+    const upcoming = dated.filter(x => x.k === 'born').map(x => {
+        const y = +today.slice(0, 4); let t = new Date(`${y}-${x.d.slice(5)}T00:00:00`); if (t < new Date(today + 'T00:00:00')) t = new Date(`${y + 1}-${x.d.slice(5)}T00:00:00`);
+        return { ...x, t };
+    }).sort((a, b) => a.t - b.t).slice(0, 3);
+    const fmt = d => new Date(d + 'T00:00:00').toLocaleDateString('en-GB', { day: 'numeric', month: 'long' });
+    const readCount = allStories.filter(s => mark(s.shelf, s.id).read).length;
+    main.innerHTML = `
+        <h2 class="sec">Today's reading</h2>
+        <div class="box" id="pick">${pick ? `<div class="muted" style="font-size:.8rem">About <a href="#p=${esc(pick.person.id)}" data-go="p=${esc(pick.person.id)}">${esc(pick.person.name)}</a></div>${storyRow(pick)}` : '<p class="muted">Everything about your circle is read. Time to add someone new.</p>'}</div>
+        <div class="grid2">
+            <div>
+                <h2 class="sec">Someone from your circle</h2>
+                ${pod ? `<div class="person-head small" style="grid-template-columns:90px 1fr;gap:14px">${portrait(pod)}<div><b style="font-size:1.1rem"><a href="#p=${esc(pod.id)}" data-go="p=${esc(pod.id)}">${esc(pod.name)}</a></b><div class="muted" style="font-size:.85rem">${esc(life(pod))} · ${esc(pod.country || pod.region)}</div><p style="font-size:.9rem;margin-top:6px">${esc(pod.summary)}</p></div></div>` : ''}
+            </div>
+            <div>
+                <h2 class="sec">On this day</h2>
+                ${onDay.length ? onDay.map(x => `<p><a href="#p=${esc(x.p.id)}" data-go="p=${esc(x.p.id)}"><b>${esc(x.p.name)}</b></a> ${x.k} ${x.d.slice(0, 4)}</p>`).join('') : '<p class="muted">Nobody from your circle was born or died today.</p>'}
+                <h2 class="sec">Next birthdays</h2>
+                ${upcoming.map(x => `<p><b>${fmt(x.d)}</b> — <a href="#p=${esc(x.p.id)}" data-go="p=${esc(x.p.id)}">${esc(x.p.name)}</a> <span class="muted">(${x.t.getFullYear() - +x.d.slice(0, 4)})</span></p>`).join('')}
+            </div>
+        </div>
+        <h2 class="sec">Your library</h2>
+        <p>${people.length} people in your circle · ${allStories.length} items about them on your shelves, ${readCount} read.</p>
+        <p class="muted" style="font-size:.85rem">Shelves: <a href="#mi" data-go="mi">The Mathematical Intelligencer</a> · <a href="#twf" data-go="twf">This Week's Finds</a> · Articles from your Obsidian notes (coming).</p>`;
+    wireStories($('pick'), () => viewHome(main));
+}
+
+// ---------------------------------------------------------------- circle
+let circleQ = '', circleSort = 'born';
+function viewCircle(main) {
+    main.innerHTML = `<div class="ctl"><input type="search" id="cq" placeholder="Search your circle…" value="${esc(circleQ)}">
+        <select id="cs"><option value="born">By birth</option><option value="name">By name</option><option value="region">By region</option><option value="stories">Most on shelves</option></select></div><div id="cl"></div>`;
+    $('cs').value = circleSort;
+    const draw = () => {
+        const q = circleQ.toLowerCase();
+        let ps = people.filter(p => !q || [p.name, p.full_name, p.country, p.region, p.summary].join(' ').toLowerCase().includes(q));
+        const by = { born: (a, b) => (a.born ?? 0) - (b.born ?? 0), name: (a, b) => a.name.localeCompare(b.name), stories: (a, b) => b.stories.length - a.stories.length, region: (a, b) => a.region.localeCompare(b.region) || (a.born - b.born) }[circleSort];
+        ps = ps.sort(by);
+        if (circleSort === 'region' || circleSort === 'born') {
+            const key = circleSort === 'region' ? p => p.region : p => century(p.born ?? 0);
+            const groups = []; ps.forEach(p => { const k = key(p); (groups.at(-1)?.[0] === k ? groups.at(-1)[1] : groups[groups.push([k, []]) - 1][1]).push(p); });
+            $('cl').innerHTML = groups.map(([k, g]) => `<h2 class="sec">${esc(k)}</h2><div class="people">${g.map(pcard).join('')}</div>`).join('') || '<p class="empty">Nobody matches.</p>';
+        } else $('cl').innerHTML = `<div class="people">${ps.map(pcard).join('')}</div>` || '<p class="empty">Nobody matches.</p>';
+    };
+    $('cq').oninput = e => { circleQ = e.target.value; draw(); };
+    $('cs').onchange = e => { circleSort = e.target.value; draw(); };
+    draw();
+}
+
+// ---------------------------------------------------------------- person
+function viewPerson(id) {
+    const main = $('main'), p = byId[id];
+    if (!p) { main.innerHTML = '<p class="empty">Not in your circle.</p>'; return; }
+    const plink = (x, extra = '') => x.id && inCircle(x.id)
+        ? `<button class="plink in" data-go="p=${esc(x.id)}">${esc(byId[x.id].name)}${extra}</button>`
+        : x.id ? `<a class="plink" href="${MT(x.id)}" target="_blank" rel="noopener">${esc(x.name)}${extra}</a>` : `<span class="plink">${esc(x.name)}${extra}</span>`;
+    const mname = mid => mid.replace(/_/g, ' ').replace(/^(\w+) (.+)$/, '$2 $1');
+    const draw = () => {
+        const stories = p.stories.map(s => ({ s, m: mark(s.shelf, s.id) }));
+        const read = stories.filter(x => x.m.read), unread = stories.filter(x => !x.m.read);
+        const places = [...p.places].sort((a, b) => (a.kind === 'born' ? -1e9 : a.kind === 'died' ? 1e9 : (a.from ?? 0)) - (b.kind === 'born' ? -1e9 : b.kind === 'died' ? 1e9 : (b.from ?? 0)));
+        const seenPl = new Set();
+        const pl = places.filter(x => { const k = x.kind + x.name; if (seenPl.has(k)) return false; seenPl.add(k); return true; });
+        main.innerHTML = `
+            <button class="back" data-go="circle">← Circle</button>
+            <div class="person-head">${p.portrait ? `<img src="${p.portrait}" alt="">` : '<div></div>'}
+                <div><h1>${esc(p.name)}</h1>
+                <div class="life">${esc(p.born_text || yr(p.born))}${p.died_text ? ` — ${esc(p.died_text)}` : ''}</div>
+                <p class="summary">${esc(p.summary)}</p>
+                <p style="margin-top:10px" class="links">
+                    <a class="plink" href="${MT(p.id)}" target="_blank" rel="noopener">MacTutor ↗</a>
+                    ${p.qid ? `<a class="plink" href="https://www.wikidata.org/wiki/${esc(p.qid)}" target="_blank" rel="noopener">Wikidata ↗</a>` : ''}
+                    <button class="plink" data-go="map=${esc(p.id)}">On the map</button>
+                </p></div>
+            </div>
+
+            <h2 class="sec">What you've read · ${read.length}</h2>
+            <div id="st-read">${read.map(x => storyRow(x.s)).join('') || '<p class="muted">Nothing marked read yet.</p>'}</div>
+            ${unread.length ? `<h2 class="sec">Also on your shelves · ${unread.length}</h2><div id="st-unread">${unread.map(x => storyRow(x.s)).join('')}</div>` : ''}
+
+            ${p.facts.length ? `<h2 class="sec">Facts</h2><ul class="facts">${p.facts.map(f => `<li>${esc(f)}</li>`).join('')}</ul>` : ''}
+
+            <div class="grid2">
+                <div>
+                    ${p.advisors.length ? `<h2 class="sec">Teachers</h2><div class="links">${p.advisors.map(x => plink(x)).join('')}</div>` : ''}
+                    ${p.students.length ? `<h2 class="sec">Students · ${p.students.length}</h2><div class="links">${p.students.map(x => plink(x)).join('')}</div>` : ''}
+                    ${p.mentions.length ? `<h2 class="sec">Colleagues in the biography</h2><div class="links">${p.mentions.slice(0, 24).map(([mid, c]) => plink({ id: mid, name: mname(mid) }, `<small>${c}</small>`)).join('')}</div>` : ''}
+                </div>
+                <div>
+                    ${pl.length ? `<h2 class="sec">Places</h2><ul class="places">${pl.map(x => `<li><span>${x.kind}</span>${esc(x.name)}${x.city && x.city !== x.name ? `, ${esc(x.city)}` : ''}${x.from ? ` <span class="muted" style="width:auto;text-transform:none;letter-spacing:0">${x.from}${x.to ? '–' + x.to : ''}</span>` : ''}</li>`).join('')}</ul>` : ''}
+                    ${p.works.length ? `<h2 class="sec">Notable works</h2><div class="links">${p.works.map(w => `<span class="plink">${esc(w)}</span>`).join('')}</div>` : ''}
+                </div>
+            </div>
+
+            ${p.quotes.length ? `<h2 class="sec">In their words</h2>${p.quotes.map(q => `<div class="quote">${esc(q)}</div>`).join('')}` : ''}
+
+            ${p.bio ? `<h2 class="sec">Biography · MacTutor</h2><div class="bio clip" id="bio">${p.bio}</div><button class="btn" id="bio-more" style="margin-top:8px">Read the whole biography</button>` : ''}`;
+        main.querySelectorAll('.bio a[data-mt]').forEach(a => inCircle(a.dataset.mt) && a.classList.add('in'));
+        const more = $('bio-more');
+        if (more) more.onclick = () => { $('bio').classList.toggle('clip'); more.textContent = $('bio').classList.contains('clip') ? 'Read the whole biography' : 'Show less'; };
+    };
+    draw();
+    const handler = e => {
+        if (!location.hash.startsWith('#p=')) return;
+        const b = e.target.closest('.story [data-a]');
+        if (b) { const s = b.closest('.story'); toggle(s.dataset.shelf, s.dataset.id, b.dataset.a); const y = scrollY; draw(); scrollTo(0, y); return; }
+        const w = e.target.closest('[data-week]');
+        if (w) openWeek(+w.dataset.week, () => { const y = scrollY; draw(); scrollTo(0, y); });
+    };
+    main.onclick = handler;
+}
+
+// ---------------------------------------------------------------- map
+const VB0 = { x: -170, y: -75, w: 340, h: 140 };
+let vb = { ...VB0 }, mapCent = null, mapAll = true, mapFocus = null;
+function viewMap(main) {
+    const arg = decodeURIComponent((location.hash.split('=')[1]) || '');
+    mapFocus = byId[arg] ? arg : null;
+    const years = people.flatMap(p => [p.born, p.died]).filter(y => y != null);
+    const cMin = Math.floor(Math.min(...years) / 100), cMax = Math.floor(Math.max(...years, 2000) / 100);
+    if (mapCent == null) mapCent = 18;
+    main.innerHTML = `<div class="mapwrap" id="mapwrap">
+        <svg id="map" xmlns="http://www.w3.org/2000/svg" preserveAspectRatio="xMidYMid meet"><g id="g-grat"></g><path class="land" d="${land}"/><g id="g-path"></g><g id="g-dots"></g><g id="g-lab"></g></svg>
+        <div class="mapbar">
+            <div class="cent"><label style="display:flex;gap:6px;align-items:center;white-space:nowrap"><input type="checkbox" id="m-all" ${mapAll ? 'checked' : ''}> All centuries</label>
+                <input type="range" id="m-c" min="${cMin}" max="${cMax}" value="${mapCent}" ${mapAll ? 'disabled' : ''}><b id="m-cl"></b></div>
+        </div>
+        <div class="zoom"><button id="z-in" title="Zoom in">+</button><button id="z-out" title="Zoom out">−</button><button id="z-0" title="Whole world">○</button></div>
+        <div class="panel" id="panel" hidden></div>
+    </div>`;
+    $('g-grat').innerHTML = [...Array(11)].map((_, i) => `<line class="grat" x1="-180" x2="180" y1="${-75 + i * 15}" y2="${-75 + i * 15}"/>`).join('') + [...Array(25)].map((_, i) => `<line class="grat" y1="-90" y2="90" x1="${-180 + i * 15}" x2="${-180 + i * 15}"/>`).join('');
+    $('m-all').onchange = e => { mapAll = e.target.checked; $('m-c').disabled = mapAll; drawDots(); };
+    $('m-c').oninput = e => { mapCent = +e.target.value; drawDots(); };
+    if (mapFocus) {
+        const pts = byId[mapFocus].places;
+        if (pts.length) {
+            const xs = pts.map(q => q.lon), ys = pts.map(q => -q.lat), pad = 6;
+            const w = Math.max(18, Math.max(...xs) - Math.min(...xs) + 2 * pad), h = Math.max(10, Math.max(...ys) - Math.min(...ys) + 2 * pad);
+            vb = { x: (Math.min(...xs) + Math.max(...xs)) / 2 - w / 2, y: (Math.min(...ys) + Math.max(...ys)) / 2 - h / 2, w, h };
+        }
+        mapAll = true; $('m-all').checked = true; $('m-c').disabled = true;
+    }
+    setVB(); wireMap(); drawDots();
+}
+function alive(p, c) { // person alive during century c (c=18 means 1800..1899)
+    const a = p.born ?? (p.died != null ? p.died - 60 : null), b = p.died ?? (p.born != null ? Math.min(p.born + 80, 2026) : null);
+    if (a == null) return false;
+    return a < (c + 1) * 100 && b >= c * 100;
+}
+function visiblePeople() { return people.filter(p => mapAll || alive(p, mapCent)); }
+function drawDots() {
+    const lab = $('m-cl');
+    if (lab) lab.textContent = mapAll ? '' : `${century(mapCent * 100 + 1)} (${mapCent * 100}s)`;
+    const ps = visiblePeople();
+    const groups = {};
+    ps.forEach(p => {
+        const seen = new Set();
+        p.places.forEach(q => {
+            const k = `${Math.round(q.lat * 2) / 2},${Math.round(q.lon * 2) / 2}`;
+            if (seen.has(k + q.kind)) return; seen.add(k + q.kind);
+            (groups[k] ||= { lat: q.lat, lon: q.lon, items: [] }).items.push({ p, q });
+        });
+    });
+    const r = 5.5 * vb.w / $('map').clientWidth;
+    const showLabels = vb.w < 60;
+    $('g-dots').innerHTML = Object.entries(groups).map(([k, g]) => {
+        const n = new Set(g.items.map(i => i.p.id)).size;
+        const hl = mapFocus && g.items.some(i => i.p.id === mapFocus);
+        return `<circle class="dot ${hl ? 'hl' : ''}" data-k="${k}" cx="${g.lon}" cy="${-g.lat}" r="${r * (1 + Math.min(n - 1, 6) * 0.25)}"/>`;
+    }).join('');
+    $('g-lab').innerHTML = showLabels ? Object.values(groups).map(g => {
+        const names = [...new Set(g.items.map(i => i.p.name.split(' ').at(-1)))];
+        return `<text x="${g.lon + r * 1.6}" y="${-g.lat + r * 0.8}" style="font-size:${11 * vb.w / $('map').clientWidth}px;stroke-width:${3 * vb.w / $('map').clientWidth}px">${esc(names.slice(0, 3).join(', ') + (names.length > 3 ? ` +${names.length - 3}` : ''))}</text>`;
+    }).join('') : '';
+    // the life path of the focused person
+    const f = mapFocus && byId[mapFocus];
+    if (f) {
+        const order = [...f.places].sort((a, b) => (a.kind === 'born' ? -1e9 : a.kind === 'died' ? 1e9 : (a.from ?? 0)) - (b.kind === 'born' ? -1e9 : b.kind === 'died' ? 1e9 : (b.from ?? 0)));
+        $('g-path').innerHTML = `<polyline class="path" points="${order.map(q => `${q.lon},${-q.lat}`).join(' ')}"/>`;
+    } else $('g-path').innerHTML = '';
+    $('g-dots').onclick = e => { const d = e.target.closest('.dot'); if (d) showPanel(groups[d.dataset.k]); };
+    if (f && !$('panel').dataset.shown) { $('panel').dataset.shown = 1; showPersonPanel(f); }
+}
+function showPanel(g) {
+    const pan = $('panel');
+    const title = [...new Set(g.items.map(i => i.q.city || i.q.name))].slice(0, 2).join(' · ');
+    pan.innerHTML = `<button class="x" aria-label="Close">×</button><h3>${esc(title)}</h3>` + g.items.sort((a, b) => (a.p.born ?? 0) - (b.p.born ?? 0)).map(({ p, q }) =>
+        `<div class="row"><button data-focus="${esc(p.id)}">${esc(p.name)}</button><span class="muted">${q.kind}${q.from ? ' ' + q.from + (q.to ? '–' + q.to : '') : ''} · ${esc(q.name)}</span></div>`).join('');
+    pan.hidden = false; wirePanel();
+}
+function showPersonPanel(p) {
+    const pan = $('panel');
+    pan.innerHTML = `<button class="x" aria-label="Close">×</button><h3>${esc(p.name)} <span class="muted" style="font-weight:400">${esc(life(p))}</span></h3>
+        <p style="margin-bottom:6px"><a href="#p=${esc(p.id)}" data-go="p=${esc(p.id)}">Open card →</a></p>` +
+        [...p.places].map(q => `<div class="row"><span>${esc(q.name)}</span><span class="muted">${q.kind}${q.from ? ' ' + q.from : ''}</span></div>`).join('');
+    pan.hidden = false; wirePanel();
+}
+function wirePanel() {
+    const pan = $('panel');
+    pan.querySelector('.x').onclick = () => { pan.hidden = true; mapFocus = null; drawDots(); };
+    pan.querySelectorAll('[data-focus]').forEach(b => b.onclick = () => { mapFocus = b.dataset.focus; drawDots(); showPersonPanel(byId[mapFocus]); });
+}
+function setVB() {
+    const svg = $('map'); if (!svg) return;
+    svg.setAttribute('viewBox', `${vb.x} ${vb.y} ${vb.w} ${vb.h}`);
+}
+function zoomAt(f, cx, cy) {
+    const svg = $('map'), box = svg.getBoundingClientRect();
+    // convert screen point to map coordinates (viewBox is letterboxed by "meet")
+    const s = Math.max(vb.w / box.width, vb.h / box.height);
+    const ox = vb.x + vb.w / 2 - (box.width / 2) * s, oy = vb.y + vb.h / 2 - (box.height / 2) * s;
+    const mx = ox + (cx - box.left) * s, my = oy + (cy - box.top) * s;
+    const w = Math.min(360, Math.max(2, vb.w / f)), h = vb.h * (w / vb.w);
+    vb = { x: mx - (mx - vb.x) * (w / vb.w), y: my - (my - vb.y) * (w / vb.w), w, h };
+    setVB(); drawDots();
+}
+function wireMap() {
+    const svg = $('map'), box = () => svg.getBoundingClientRect();
+    svg.addEventListener('wheel', e => { e.preventDefault(); zoomAt(e.deltaY < 0 ? 1.25 : 0.8, e.clientX, e.clientY); }, { passive: false });
+    const pts = new Map(); let last = null, lastDist = null, moved = 0;
+    svg.addEventListener('pointerdown', e => { pts.set(e.pointerId, e); last = e; moved = 0; });
+    svg.addEventListener('pointermove', e => {
+        if (!pts.has(e.pointerId)) return;
+        pts.set(e.pointerId, e);
+        if (pts.size === 2) {
+            const [a, b] = [...pts.values()], d = Math.hypot(a.clientX - b.clientX, a.clientY - b.clientY);
+            if (lastDist) zoomAt(d / lastDist, (a.clientX + b.clientX) / 2, (a.clientY + b.clientY) / 2);
+            lastDist = d; return;
+        }
+        const b = box(), s = Math.max(vb.w / b.width, vb.h / b.height);
+        vb.x -= (e.clientX - last.clientX) * s; vb.y -= (e.clientY - last.clientY) * s;
+        moved += Math.abs(e.clientX - last.clientX) + Math.abs(e.clientY - last.clientY);
+        if (moved > 4 && !svg.hasPointerCapture(e.pointerId)) { svg.setPointerCapture(e.pointerId); svg.classList.add('drag'); }
+        last = e; setVB();
+    });
+    const up = e => { pts.delete(e.pointerId); if (pts.size < 2) lastDist = null; if (!pts.size) svg.classList.remove('drag'); last = [...pts.values()][0] || null; };
+    svg.addEventListener('pointerup', up); svg.addEventListener('pointercancel', up);
+    svg.addEventListener('click', e => { if (moved > 6) e.stopPropagation(); }, true);
+    const c = () => { const b = box(); return [b.left + b.width / 2, b.top + b.height / 2]; };
+    $('z-in').onclick = () => zoomAt(1.6, ...c());
+    $('z-out').onclick = () => zoomAt(1 / 1.6, ...c());
+    $('z-0').onclick = () => { vb = { ...VB0 }; setVB(); drawDots(); };
+}
+
+// ---------------------------------------------------------------- timeline
+function viewTimeline(main) {
+    // piecewise scale: antiquity and the middle ages are compressed
+    const SEG = [[-700, 0.25], [1400, 1.9], [2030, 0]];
+    const X = y => { let x = 0; for (let i = 0; i < SEG.length - 1; i++) { const [a, k] = SEG[i], b = SEG[i + 1][0]; if (y <= a) break; x += (Math.min(y, b) - a) * k; } return x + 150; };
+    const ps = people.filter(p => p.born != null).sort((a, b) => a.born - b.born);
+    const order = [...new Set(ps.map(p => p.region))];
+    const W = X(2030) + 40, LANE = 30;
+    let rows = order.map(reg => {
+        const lanes = [], bars = [];
+        ps.filter(p => p.region === reg).forEach(p => {
+            const x1 = X(p.born), x2 = Math.max(X(p.died ?? Math.min(p.born + 80, 2026)), x1 + 7.2 * (p.name.length + life(p).length) + 18);
+            let l = lanes.findIndex(end => end + 6 < x1); if (l < 0) { l = lanes.length; lanes.push(0); }
+            lanes[l] = x2; bars.push({ p, x1, w: x2 - x1, l });
+        });
+        return { reg, bars, h: Math.max(1, lanes.length) * LANE + 30 };
+    });
+    const ticks = [-600, -400, -200, 0, 200, 400, 600, 800, 1000, 1200, 1400, 1500, 1600, 1700, 1800, 1900, 2000];
+    main.innerHTML = `<p class="muted" style="font-size:.85rem;margin-bottom:10px">Lives of your circle by region. Before 1400 the scale is compressed. A dashed bar means the dates are approximate.</p>
+        <div class="tl"><div class="tl-in" style="width:${W}px">
+            <div class="tl-axis">${ticks.map(t => `<span style="left:${X(t)}px">${t < 0 ? -t + ' BC' : t}</span>`).join('')}</div>
+            ${rows.map(r => `<div class="tl-row" style="height:${r.h}px">${ticks.map(t => `<div class="tl-grid" style="left:${X(t)}px"></div>`).join('')}<h4>${esc(r.reg)}</h4>
+                ${r.bars.map(b => `<button class="tl-bar ${b.p.born_date?.endsWith('01-01') || b.p.born < 1500 ? 'dim' : ''}" data-go="p=${esc(b.p.id)}" style="left:${b.x1}px;width:${b.w}px;top:${26 + b.l * LANE}px" title="${esc(b.p.name)}, ${esc(life(b.p))}">${esc(b.p.name)} <span style="font-weight:400">${esc(life(b.p))}</span></button>`).join('')}</div>`).join('')}
+        </div></div>`;
+    const t = main.querySelector('.tl'); t.scrollLeft = 0;
+}
+
+// ---------------------------------------------------------------- shelves
+function viewShelf(name) {
+    const k = hub.keys?.[name];
+    $('main').innerHTML = k ? `<iframe class="shelf-frame" src="../${name}/#k=${encodeURIComponent(k)}" title="${name}"></iframe>` : '<p class="empty">This shelf has no key yet.</p>';
+}
+
+// ---------------------------------------------------------------- data
+const KEY_STORE = 'mf-library-key';
+async function loadData() {
+    let k = new URLSearchParams(location.hash.slice(1)).get('k');
+    try { k ? localStorage.setItem(KEY_STORE, k) : (k = localStorage.getItem(KEY_STORE)); } catch (e) {}
+    if (!k) throw 0;
+    if (location.hash.includes('k=')) history.replaceState(null, '', location.pathname + '#home');
+    const b64 = s => Uint8Array.from(atob(s.replace(/-/g, '+').replace(/_/g, '/')), c => c.charCodeAt(0));
+    const [enc, l] = await Promise.all([fetch('data/hub.enc').then(r => r.json()), fetch('data/land.txt').then(r => r.text())]);
+    const key = await crypto.subtle.importKey('raw', b64(k), 'AES-GCM', false, ['decrypt']);
+    const plain = await crypto.subtle.decrypt({ name: 'AES-GCM', iv: b64(enc.iv) }, key, b64(enc.data));
+    land = l;
+    return JSON.parse(new TextDecoder().decode(plain));
+}
+loadData().then(d => {
+    hub = d; people = d.people || []; people.forEach(p => byId[p.id] = p);
+    render();
+}).catch(() => { $('main').innerHTML = '<p class="empty">This page needs its full access link to open.</p>'; });
+</script>
+</body>
+</html>
