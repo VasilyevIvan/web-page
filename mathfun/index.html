@@ -140,7 +140,7 @@
         <span class="sep"></span>
         <button data-go="mi">Intelligencer</button>
         <button data-go="twf">TWF</button>
-        <button disabled title="Coming from your Obsidian notes">Articles</button>
+        <button data-go="articles">Articles</button>
     </nav>
 </div></div>
 <main id="main"><p class="empty">Loading…</p></main>
@@ -167,11 +167,14 @@ const MT = id => `https://mathshistory.st-andrews.ac.uk/Biographies/${id}/`;
 try { navigator.storage?.persist?.(); } catch (e) {}
 
 // Marks are shared with the shelves: same keys as the Intelligencer and TWF pages.
-const STORE = { mi: 'mi-library-v1', twf: 'twf-library-v1' };
+const STORE = { mi: 'mi-library-v1', twf: 'twf-library-v1', obs: 'mf-library-v1' };
 const marks = shelf => { try { return JSON.parse(localStorage.getItem(STORE[shelf])) || {}; } catch (e) { return {}; } };
 const mark = (shelf, id) => marks(shelf)[id] || {};
-function toggle(shelf, id, field) {
-    const m = marks(shelf); m[id] ||= {}; m[id][field] = !m[id][field];
+// read in Obsidian counts as read here, unless you unmarked it on this page
+const isRead = s => { const m = mark(s.shelf, s.id); return m.read ?? (s.status === 'read' || !!s.done || (s.shelf === 'mi' && doneMi.has(String(s.id).toLowerCase()))); };
+let doneMi = new Set();
+function toggle(shelf, id, field, cur) {
+    const m = marks(shelf); m[id] ||= {}; m[id][field] = !(cur ?? m[id][field]);
     try { localStorage.setItem(STORE[shelf], JSON.stringify(m)); } catch (e) {}
     return m[id][field];
 }
@@ -200,7 +203,7 @@ function render() {
     main.className = ['map', 'mi', 'twf'].includes(view) ? 'wide' : view === 'timeline' ? 'tlw' : '';
     const nav = view === 'p' ? 'circle' : view;
     document.querySelectorAll('nav button[data-go]').forEach(b => b.dataset.go === nav ? b.setAttribute('aria-current', 'page') : b.removeAttribute('aria-current'));
-    ({ home: viewHome, circle: viewCircle, p: () => viewPerson(decodeURIComponent(arg || '')), map: viewMap, timeline: viewTimeline, mi: () => viewShelf('mi'), twf: () => viewShelf('twf') }[view] || viewHome)(main);
+    ({ home: viewHome, circle: viewCircle, p: () => viewPerson(decodeURIComponent(arg || '')), map: viewMap, timeline: viewTimeline, mi: () => viewShelf('mi'), twf: () => viewShelf('twf'), articles: viewArticles }[view] || viewHome)(main);
     if (view !== 'map') window.scrollTo(0, 0);
 }
 
@@ -209,21 +212,25 @@ const portrait = (p, cls = '') => p.portrait ? `<img src="${p.portrait}" alt="" 
 const pcard = p => `<button class="pcard" data-go="p=${esc(p.id)}">${portrait(p)}<div><b>${esc(p.name)}</b><small>${esc(life(p))}</small><small>${esc(p.country || p.region)}</small></div></button>`;
 
 function storyRow(s) {
-    const m = mark(s.shelf, s.id), shelfName = s.shelf === 'mi' ? 'Intelligencer' : 'TWF';
-    const title = s.shelf === 'mi'
-        ? `<a class="t" href="https://doi.org/${esc(s.id)}" target="_blank" rel="noopener">${esc(s.title)}</a>`
-        : `<button class="t" data-week="${s.id}">${esc(s.title)}</button>`;
-    const desc = s.shelf === 'mi' ? [s.sub, (s.authors || []).join(', ')].filter(Boolean).join(' · ') : `${s.mentions} mentions · ${s.sub}`;
-    return `<div class="story ${m.read ? 'read' : ''}" data-shelf="${s.shelf}" data-id="${esc(s.id)}">
-        <div class="shelf">${shelfName}<small>${s.year || ''}</small></div>
+    const m = mark(s.shelf, s.id), read = isRead(s);
+    const shelfName = { mi: 'Intelligencer', twf: 'TWF', obs: 'Obsidian' }[s.shelf];
+    const when = s.shelf === 'obs' ? (s.date ? s.date.split('-').reverse().join('.') : '') : (s.year || '');
+    const title = s.shelf === 'mi' ? `<a class="t" href="https://doi.org/${esc(s.id)}" target="_blank" rel="noopener">${esc(s.title)}</a>`
+        : s.shelf === 'twf' ? `<button class="t" data-week="${s.id}">${esc(s.title)}</button>`
+        : s.url ? `<a class="t" href="${esc(s.url)}" target="_blank" rel="noopener">${esc(s.title)}</a>` : `<span class="t">${esc(s.title)}</span>`;
+    const desc = s.shelf === 'mi' ? [s.by ? 'by them' : '', s.sub, (s.authors || []).join(', ')].filter(Boolean).join(' · ')
+        : s.shelf === 'twf' ? `${s.mentions} mentions · ${s.sub}` : [s.section, s.status === 'reading' ? 'reading now' : '', s.sub].filter(Boolean).join(' · ');
+    const obsLink = s.file ? `<a class="btn" href="${esc(s.file)}" title="Open the note in Obsidian">◆</a>` : '';
+    return `<div class="story ${read ? 'read' : ''}" data-shelf="${s.shelf}" data-id="${esc(s.id)}">
+        <div class="shelf">${shelfName}<small>${when}</small></div>
         <div class="s-body">${title}<div class="d">${esc(desc.length > 220 ? desc.slice(0, 220) + '…' : desc)}</div></div>
-        <div class="acts"><button class="btn" data-a="read" aria-pressed="${!!m.read}">Read</button><button class="btn" data-a="star" aria-pressed="${!!m.star}">★</button></div>
+        <div class="acts">${obsLink}<button class="btn" data-a="read" aria-pressed="${read}">Read</button><button class="btn" data-a="star" aria-pressed="${!!m.star}">★</button></div>
     </div>`;
 }
 function wireStories(root, rerender) {
     root.addEventListener('click', e => {
         const b = e.target.closest('.story [data-a]');
-        if (b) { const s = b.closest('.story'); toggle(s.dataset.shelf, s.dataset.id, b.dataset.a); rerender(); return; }
+        if (b) { const s = b.closest('.story'); toggle(s.dataset.shelf, s.dataset.id, b.dataset.a, b.dataset.a === 'read' ? b.getAttribute('aria-pressed') === 'true' : undefined); rerender(); return; }
         const w = e.target.closest('[data-week]');
         if (w) openWeek(+w.dataset.week, rerender);
     });
@@ -256,7 +263,7 @@ function viewHome(main) {
     try { saved = JSON.parse(localStorage.getItem('mf-library-today')); } catch (e) {}
     if (saved?.date === today) pick = allStories.find(s => s.shelf === saved.shelf && String(s.id) === String(saved.id) && s.person.id === saved.p);
     if (!pick) {
-        const pool = allStories.filter(s => !mark(s.shelf, s.id).read);
+        const pool = allStories.filter(s => !isRead(s) && s.shelf !== 'obs');
         if (pool.length) {
             pick = pool[Math.floor(Math.random() * pool.length)];
             try { localStorage.setItem('mf-library-today', JSON.stringify({ date: today, shelf: pick.shelf, id: pick.id, p: pick.person.id })); } catch (e) {}
@@ -270,7 +277,7 @@ function viewHome(main) {
         return { ...x, t };
     }).sort((a, b) => a.t - b.t).slice(0, 3);
     const fmt = d => new Date(d + 'T00:00:00').toLocaleDateString('en-GB', { day: 'numeric', month: 'long' });
-    const readCount = allStories.filter(s => mark(s.shelf, s.id).read).length;
+    const readCount = allStories.filter(isRead).length;
     main.innerHTML = `
         <h2 class="sec">Today's reading</h2>
         <div class="box" id="pick">${pick ? `<div class="muted" style="font-size:.8rem">About <a href="#p=${esc(pick.person.id)}" data-go="p=${esc(pick.person.id)}">${esc(pick.person.name)}</a></div>${storyRow(pick)}` : '<p class="muted">Everything about your circle is read. Time to add someone new.</p>'}</div>
@@ -288,7 +295,7 @@ function viewHome(main) {
         </div>
         <h2 class="sec">Your library</h2>
         <p>${people.length} people in your circle · ${allStories.length} items about them on your shelves, ${readCount} read.</p>
-        <p class="muted" style="font-size:.85rem">Shelves: <a href="#mi" data-go="mi">The Mathematical Intelligencer</a> · <a href="#twf" data-go="twf">This Week's Finds</a> · Articles from your Obsidian notes (coming).</p>`;
+        <p class="muted" style="font-size:.85rem">Shelves: <a href="#mi" data-go="mi">The Mathematical Intelligencer</a> · <a href="#twf" data-go="twf">This Week's Finds</a> · <a href="#articles" data-go="articles">Articles from your Obsidian</a> (${(hub.articles || []).length}).</p>`;
     wireStories($('pick'), () => viewHome(main));
 }
 
@@ -323,8 +330,8 @@ function viewPerson(id) {
         : x.id ? `<a class="plink" href="${MT(x.id)}" target="_blank" rel="noopener">${esc(x.name)}${extra}</a>` : `<span class="plink">${esc(x.name)}${extra}</span>`;
     const mname = mid => mid.replace(/_/g, ' ').replace(/^(\w+) (.+)$/, '$2 $1');
     const draw = () => {
-        const stories = p.stories.map(s => ({ s, m: mark(s.shelf, s.id) }));
-        const read = stories.filter(x => x.m.read), unread = stories.filter(x => !x.m.read);
+        const stories = p.stories.map(s => ({ s, r: isRead(s) }));
+        const read = stories.filter(x => x.r), unread = stories.filter(x => !x.r);
         const places = [...p.places].sort((a, b) => (a.kind === 'born' ? -1e9 : a.kind === 'died' ? 1e9 : (a.from ?? 0)) - (b.kind === 'born' ? -1e9 : b.kind === 'died' ? 1e9 : (b.from ?? 0)));
         const seenPl = new Set();
         const pl = places.filter(x => { const k = x.kind + x.name; if (seenPl.has(k)) return false; seenPl.add(k); return true; });
@@ -335,7 +342,7 @@ function viewPerson(id) {
                 <div class="life">${esc(p.born_text || yr(p.born))}${p.died_text ? ` — ${esc(p.died_text)}` : ''}</div>
                 <p class="summary">${esc(p.summary)}</p>
                 <p style="margin-top:10px" class="links">
-                    <a class="plink" href="${MT(p.id)}" target="_blank" rel="noopener">MacTutor ↗</a>
+                    ${p.mactutor ? `<a class="plink" href="${MT(p.id)}" target="_blank" rel="noopener">MacTutor ↗</a>` : ''}
                     ${p.qid ? `<a class="plink" href="https://www.wikidata.org/wiki/${esc(p.qid)}" target="_blank" rel="noopener">Wikidata ↗</a>` : ''}
                     <button class="plink" data-go="map=${esc(p.id)}">On the map</button>
                 </p></div>
@@ -345,6 +352,7 @@ function viewPerson(id) {
             <div id="st-read">${read.map(x => storyRow(x.s)).join('') || '<p class="muted">Nothing marked read yet.</p>'}</div>
             ${unread.length ? `<h2 class="sec">Also on your shelves · ${unread.length}</h2><div id="st-unread">${unread.map(x => storyRow(x.s)).join('')}</div>` : ''}
 
+            ${p.note ? `<h2 class="sec">From your notes</h2><div class="bio">${p.note}</div>` : ''}
             ${p.facts.length ? `<h2 class="sec">Facts</h2><ul class="facts">${p.facts.map(f => `<li>${esc(f)}</li>`).join('')}</ul>` : ''}
 
             <div class="grid2">
@@ -370,7 +378,7 @@ function viewPerson(id) {
     const handler = e => {
         if (!location.hash.startsWith('#p=')) return;
         const b = e.target.closest('.story [data-a]');
-        if (b) { const s = b.closest('.story'); toggle(s.dataset.shelf, s.dataset.id, b.dataset.a); const y = scrollY; draw(); scrollTo(0, y); return; }
+        if (b) { const s = b.closest('.story'); toggle(s.dataset.shelf, s.dataset.id, b.dataset.a, b.dataset.a === 'read' ? b.getAttribute('aria-pressed') === 'true' : undefined); const y = scrollY; draw(); scrollTo(0, y); return; }
         const w = e.target.closest('[data-week]');
         if (w) openWeek(+w.dataset.week, () => { const y = scrollY; draw(); scrollTo(0, y); });
     };
@@ -536,6 +544,37 @@ function viewTimeline(main) {
     const t = main.querySelector('.tl'); t.scrollLeft = 0;
 }
 
+// ---------------------------------------------------------------- articles (from Obsidian)
+let artQ = '', artState = '';
+function viewArticles(main) {
+    const arts = hub.articles || [];
+    const who = {};
+    people.forEach(p => p.stories.forEach(s => { if (s.shelf === 'obs') (who[s.id] ||= []).push(p); }));
+    main.innerHTML = `<div class="ctl"><input type="search" id="aq" placeholder="Search your links and reading…" value="${esc(artQ)}">
+        <select id="as"><option value="">All</option><option value="unread">Unread</option><option value="read">Read</option><option value="star">Starred</option></select></div>
+        <p class="muted" style="font-size:.85rem;margin-bottom:6px">From your Obsidian vault: “Полезные ссылки” and the reading lists. ◆ opens the note in Obsidian.</p><div id="al"></div>`;
+    $('as').value = artState;
+    const draw = () => {
+        const q = artQ.toLowerCase();
+        const list = arts.filter(a => (!q || [a.title, a.sub, a.section, a.url].join(' ').toLowerCase().includes(q))
+            && (!artState || (artState === 'read' ? isRead(a) : artState === 'unread' ? !isRead(a) : mark('obs', a.id).star)));
+        const FIRST = ['Reading now', 'Articles read', 'Books read', 'History of mathematics'];
+        const rank = x => { const i = FIRST.indexOf(x); return i < 0 ? 99 : i; };
+        const secs = [...new Set(list.map(a => a.section))].sort((a, b) => rank(a) - rank(b));
+        $('al').innerHTML = secs.map(sec => `<h2 class="sec">${esc(sec)} · ${list.filter(a => a.section === sec).length}</h2>` +
+            list.filter(a => a.section === sec).sort((a, b) => (b.date || '').localeCompare(a.date || '')).map(a => storyRow(a) +
+                (who[a.id] ? `<div class="links" style="margin:-4px 0 8px 116px">${who[a.id].map(p => `<button class="plink in" data-go="p=${esc(p.id)}">${esc(p.name)}</button>`).join('')}</div>` : '')).join('')).join('')
+            || '<p class="empty">Nothing matches.</p>';
+    };
+    $('aq').oninput = e => { artQ = e.target.value; draw(); };
+    $('as').onchange = e => { artState = e.target.value; draw(); };
+    main.onclick = e => {
+        const b = e.target.closest('.story [data-a]');
+        if (b && location.hash === '#articles') { const s = b.closest('.story'); toggle(s.dataset.shelf, s.dataset.id, b.dataset.a, b.dataset.a === 'read' ? b.getAttribute('aria-pressed') === 'true' : undefined); draw(); }
+    };
+    draw();
+}
+
 // ---------------------------------------------------------------- shelves
 function viewShelf(name) {
     const k = hub.keys?.[name];
@@ -558,6 +597,7 @@ async function loadData() {
 }
 loadData().then(d => {
     hub = d; people = d.people || []; people.forEach(p => byId[p.id] = p);
+    doneMi = new Set(d.done_mi || []);
     render();
 }).catch(() => { $('main').innerHTML = '<p class="empty">This page needs its full access link to open.</p>'; });
 </script>
