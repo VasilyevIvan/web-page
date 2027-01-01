@@ -384,6 +384,11 @@ SECTIONS = [('блог', 'Blogs'), ('nlab', 'nLab'), ('category caf', 'n-Categor
 LINK = re.compile(r'(?:(\d\d)\.(\d\d)\.(\d\d)\s+)?\[([^\]]+)\]\((\S+?)(?:\s+"[^"]*")?\)')
 
 
+TECHNICAL = {'nLab', 'n-Category Café', 'Math StackExchange', 'MathOverflow'}
+DROP = {'The Baer-Specker group'}
+KEEP_TECHNICAL = {'Which mathematicians have influenced you the most?': 'MathOverflow, fun'}
+
+
 def obs_uri(rel):
     return 'obsidian://open?' + urllib.parse.urlencode({'vault': VAULT_NAME, 'file': rel[:-3] if rel.endswith('.md') else rel}, quote_via=urllib.parse.quote)
 
@@ -439,6 +444,11 @@ def obsidian():
             author, _, title = name.partition('. ') if '. ' in name else name.partition(', ')
             items.append({'shelf': 'obs', 'id': oid(name), 'title': title or name, 'url': None, 'section': sec, 'status': 'reading',
                           'date': None, 'sub': author, 'file': obs_uri(f'{rel}/{f.name}'), 'need_person': True})
+    # Math-Fun is about mathematics from the side: blogs, history, people, fun.
+    # Purely technical links (nLab, n-Category Café, StackExchange, most of MathOverflow) stay in Obsidian only.
+    items = [x for x in items if (x['section'] not in TECHNICAL or x['title'] in KEEP_TECHNICAL) and x['title'] not in DROP]
+    for x in items:
+        if x['title'] in KEEP_TECHNICAL: x['section'] = KEEP_TECHNICAL[x['title']]
     merged, seen = [], {}
     norm = lambda t: re.sub(r'\W+', '', t.lower())
     for x in items:
