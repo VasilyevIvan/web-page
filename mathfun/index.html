@@ -77,6 +77,21 @@
         .quote { font-style: italic; border-left: 3px solid var(--fg); padding-left: 14px; margin-bottom: 10px; font-size: 0.92rem; }
         .facts li { margin: 0 0 6px 18px; font-size: 0.92rem; }
 
+        /* article cards */
+        .chips { display: flex; flex-wrap: wrap; gap: 6px; }
+        .chip { font-size: 0.8rem; padding: 4px 12px; border: 1px solid var(--fg); background: var(--bg); cursor: pointer; }
+        .chip[aria-pressed=true] { background: var(--fg); color: var(--bg); }
+        .chip span { opacity: 0.6; margin-left: 4px; }
+        .acards { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 12px; }
+        .acards.small { grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); }
+        .acard { border: 1px solid var(--fg); padding: 12px 14px 10px; display: flex; flex-direction: column; gap: 6px; background: var(--bg); }
+        .acard.is-read { border-color: #999; }
+        .acard .a-top { display: flex; justify-content: space-between; gap: 8px; font-size: 0.66rem; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); }
+        .acard h3 { font-size: 0.98rem; line-height: 1.3; overflow-wrap: anywhere; }
+        .acard h3 a { text-decoration: none; }
+        .acard h3 a:hover { text-decoration: underline; }
+        .acard p { font-size: 0.82rem; color: var(--muted); overflow-wrap: anywhere; }
+        .acard .a-acts { margin-top: auto; padding-top: 4px; display: flex; gap: 4px; justify-content: flex-end; }
         /* map */
         .mapwrap { position: relative; height: calc(100vh - 64px); min-height: 420px; background: #fafafa; overflow: hidden; touch-action: none; }
         #map { width: 100%; height: 100%; display: block; cursor: grab; }
@@ -546,32 +561,66 @@ function viewTimeline(main) {
 }
 
 // ---------------------------------------------------------------- articles (from Obsidian)
-let artQ = '', artState = '';
+const CATS = [['Reading now', ['Reading now']], ['Read', ['Articles read', 'Books read']], ['History', ['History of mathematics']],
+              ['Blogs', ['Blogs']], ['Advice', ['Advice for researchers']], ['Fun', ['MathOverflow, fun']]];
+const catOf = sec => (CATS.find(([, ss]) => ss.includes(sec)) || ['Other'])[0];
+const SOURCES = { 'mathoverflow.net': 'MathOverflow', 'meta.mathoverflow.net': 'MathOverflow', 'golem.ph.utexas.edu': 'n-Category Café',
+                  'www.claymath.org': 'Clay Institute', 'www.nasonline.org': 'NAS memoir', 'math.ucr.edu': 'John Baez', 'doi.org': 'Journal',
+                  'terrytao.wordpress.com': 'Terence Tao', 'johncarlosbaez.wordpress.com': 'Azimuth', 'burttotaro.wordpress.com': 'Burt Totaro',
+                  'math.stanford.edu': 'Ravi Vakil', 'www.math.columbia.edu': 'Peter Woit' };
+function source(a) {
+    if (!a.url) return a.section === 'Books read' || a.section === 'Reading now' ? 'Book' : 'Note';
+    try {
+        const u = new URL(a.url), h = u.hostname;
+        if (h === 'doi.org' && doneMi.has(u.pathname.slice(1).toLowerCase())) return 'Intelligencer';
+        return SOURCES[h] || h.replace(/^www\./, '');
+    } catch (e) { return 'Link'; }
+}
+let artQ = '', artState = '', artCat = '';
+function acard(a, who) {
+    const m = mark('obs', a.id), read = isRead(a);
+    const when = a.date ? (a.date.length > 4 ? a.date.split('-').reverse().join('.') : a.date) : '';
+    const title = a.url ? `<a href="${esc(a.url)}" target="_blank" rel="noopener">${esc(a.title)}</a>` : esc(a.title);
+    return `<div class="acard ${read ? 'is-read' : ''}" data-id="${esc(a.id)}">
+        <div class="a-top"><span>${esc(source(a))}</span><span>${a.status === 'reading' ? 'reading now' : when}</span></div>
+        <h3>${title}</h3>
+        ${a.sub ? `<p>${esc(a.sub)}</p>` : ''}
+        ${who ? `<div class="links">${who.map(p => `<button class="plink in" data-go="p=${esc(p.id)}">${esc(p.name)}</button>`).join('')}</div>` : ''}
+        <div class="a-acts">${a.file ? `<a class="btn" href="${esc(a.file)}" title="Open the note in Obsidian">◆</a>` : ''}
+            <button class="btn" data-a="read" aria-pressed="${read}">${read ? '✓ Read' : 'Read'}</button>
+            <button class="btn" data-a="star" aria-pressed="${!!m.star}">★</button></div>
+    </div>`;
+}
 function viewArticles(main) {
     const arts = hub.articles || [];
     const who = {};
     people.forEach(p => p.stories.forEach(s => { if (s.shelf === 'obs') (who[s.id] ||= []).push(p); }));
     main.innerHTML = `<div class="ctl"><input type="search" id="aq" placeholder="Search your links and reading…" value="${esc(artQ)}">
         <select id="as"><option value="">All</option><option value="unread">Unread</option><option value="read">Read</option><option value="star">Starred</option></select></div>
-        <p class="muted" style="font-size:.85rem;margin-bottom:6px">From your Obsidian vault: “Полезные ссылки” and the reading lists. ◆ opens the note in Obsidian.</p><div id="al"></div>`;
+        <div class="chips" id="acats" style="margin-bottom:6px"></div>
+        <p class="muted" style="font-size:.8rem">From your Obsidian vault. ◆ opens the note in Obsidian.</p><div id="al"></div>`;
     $('as').value = artState;
     const draw = () => {
         const q = artQ.toLowerCase();
-        const list = arts.filter(a => (!q || [a.title, a.sub, a.section, a.url].join(' ').toLowerCase().includes(q))
+        const base = arts.filter(a => (!q || [a.title, a.sub, a.section, a.url, source(a), (who[a.id] || []).map(p => p.name).join(' ')].join(' ').toLowerCase().includes(q))
             && (!artState || (artState === 'read' ? isRead(a) : artState === 'unread' ? !isRead(a) : mark('obs', a.id).star)));
-        const FIRST = ['Reading now', 'Articles read', 'Books read', 'History of mathematics'];
-        const rank = x => { const i = FIRST.indexOf(x); return i < 0 ? 99 : i; };
-        const secs = [...new Set(list.map(a => a.section))].sort((a, b) => rank(a) - rank(b));
-        $('al').innerHTML = secs.map(sec => `<h2 class="sec">${esc(sec)} · ${list.filter(a => a.section === sec).length}</h2>` +
-            list.filter(a => a.section === sec).sort((a, b) => (b.date || '').localeCompare(a.date || '')).map(a => storyRow(a) +
-                (who[a.id] ? `<div class="links" style="margin:-4px 0 8px 116px">${who[a.id].map(p => `<button class="plink in" data-go="p=${esc(p.id)}">${esc(p.name)}</button>`).join('')}</div>` : '')).join('')).join('')
-            || '<p class="empty">Nothing matches.</p>';
+        const count = c => base.filter(a => catOf(a.section) === c).length;
+        $('acats').innerHTML = `<button class="chip" data-cat="" aria-pressed="${!artCat}">All <span>${base.length}</span></button>` +
+            CATS.map(([c]) => count(c) ? `<button class="chip" data-cat="${c}" aria-pressed="${artCat === c}">${c} <span>${count(c)}</span></button>` : '').join('');
+        const list = base.filter(a => !artCat || catOf(a.section) === artCat);
+        $('al').innerHTML = CATS.map(([c]) => {
+            const xs = list.filter(a => catOf(a.section) === c).sort((a, b) => (b.date || '').localeCompare(a.date || ''));
+            return xs.length ? `<h2 class="sec">${esc(c)}</h2><div class="acards ${c === 'Blogs' ? 'small' : ''}">${xs.map(a => acard(a, who[a.id])).join('')}</div>` : '';
+        }).join('') || '<p class="empty">Nothing matches.</p>';
     };
     $('aq').oninput = e => { artQ = e.target.value; draw(); };
     $('as').onchange = e => { artState = e.target.value; draw(); };
     main.onclick = e => {
-        const b = e.target.closest('.story [data-a]');
-        if (b && location.hash === '#articles') { const s = b.closest('.story'); toggle(s.dataset.shelf, s.dataset.id, b.dataset.a, b.dataset.a === 'read' ? b.getAttribute('aria-pressed') === 'true' : undefined); draw(); }
+        if (location.hash !== '#articles') return;
+        const c = e.target.closest('[data-cat]');
+        if (c) { artCat = c.dataset.cat; draw(); return; }
+        const b = e.target.closest('.acard [data-a]');
+        if (b) { toggle('obs', b.closest('.acard').dataset.id, b.dataset.a, b.dataset.a === 'read' ? b.getAttribute('aria-pressed') === 'true' : undefined); draw(); }
     };
     draw();
 }
