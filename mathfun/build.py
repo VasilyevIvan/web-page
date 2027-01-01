@@ -434,7 +434,7 @@ def obsidian():
                 t = re.search(r'[«"“]([^»"”]+)[»"”]', body)
                 title = t.group(1) if t else re.sub(r'\*', '', body).split(',')[0]
                 rest = re.sub(r'\*+', '', body[t.end():] if t else '').lstrip('*)] ').strip()
-                rest = re.sub(r'^\]\(\S+?\)\s*', '', rest)
+                rest = re.sub(r'^\]?\(?https?://\S+?\)\s*', '', rest)
                 y = re.search(r'\b(20\d\d)\b', rest)
                 items.append({'shelf': 'obs', 'id': oid(title), 'title': title, 'url': url, 'section': sec, 'status': status,
                               'date': y.group(1) if y else None, 'sub': rest, 'file': obs_uri(f'{rel}/{f.name}'), 'need_person': need})
@@ -445,10 +445,11 @@ def obsidian():
             items.append({'shelf': 'obs', 'id': oid(name), 'title': title or name, 'url': None, 'section': sec, 'status': 'reading',
                           'date': None, 'sub': author, 'file': obs_uri(f'{rel}/{f.name}'), 'need_person': True})
     # Math-Fun is about mathematics from the side: blogs, history, people, fun.
-    # Purely technical links (nLab, n-Category Café, StackExchange, most of MathOverflow) stay in Obsidian only.
-    items = [x for x in items if (x['section'] not in TECHNICAL or x['title'] in KEEP_TECHNICAL) and x['title'] not in DROP]
+    # Purely technical links (nLab, n-Category Café, StackExchange, most of MathOverflow) are left off the
+    # Articles shelf but still appear on the cards of the people they are about.
     for x in items:
         if x['title'] in KEEP_TECHNICAL: x['section'] = KEEP_TECHNICAL[x['title']]
+        elif x['section'] in TECHNICAL or x['title'] in DROP: x['technical'] = True  # still shown on person cards
     merged, seen = [], {}
     norm = lambda t: re.sub(r'\W+', '', t.lower())
     for x in items:
@@ -626,7 +627,7 @@ def main():
     if len(keys) < 2 and old.exists():
         keys = {**json.loads(old.read_text()).get('keys', {}), **keys}
     hub = {'generated': time.strftime('%Y-%m-%d'), 'keys': keys, 'people': out, 'source': source,
-           'articles': obs, 'done_mi': sorted(done)}
+           'articles': [x for x in obs if not x.pop('technical', False)], 'done_mi': sorted(done)}
     (ROOT / 'data').mkdir(exist_ok=True)
     (ROOT / 'data' / 'hub.json').write_text(json.dumps(hub, ensure_ascii=False))
     (ROOT / 'data' / 'land.txt').write_text(land())
