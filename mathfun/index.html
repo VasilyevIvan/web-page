@@ -567,7 +567,7 @@ const catOf = sec => (CATS.find(([, ss]) => ss.includes(sec)) || ['Other'])[0];
 const SOURCES = { 'mathoverflow.net': 'MathOverflow', 'meta.mathoverflow.net': 'MathOverflow', 'golem.ph.utexas.edu': 'n-Category Café',
                   'www.claymath.org': 'Clay Institute', 'www.nasonline.org': 'NAS memoir', 'math.ucr.edu': 'John Baez', 'doi.org': 'Journal',
                   'terrytao.wordpress.com': 'Terence Tao', 'johncarlosbaez.wordpress.com': 'Azimuth', 'burttotaro.wordpress.com': 'Burt Totaro',
-                  'math.stanford.edu': 'Ravi Vakil', 'www.math.columbia.edu': 'Peter Woit' };
+                  'math.stanford.edu': 'Ravi Vakil', 'www.math.columbia.edu': 'Peter Woit', 'lawverearchives.com': 'Lawvere Archives' };
 function source(a) {
     if (!a.url) return a.section === 'Books read' || a.section === 'Reading now' ? 'Book' : 'Note';
     try {
