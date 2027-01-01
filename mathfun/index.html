@@ -339,7 +339,8 @@ function viewPerson(id) {
             <button class="back" data-go="circle">← Circle</button>
             <div class="person-head">${p.portrait ? `<img src="${p.portrait}" alt="">` : '<div></div>'}
                 <div><h1>${esc(p.name)}</h1>
-                <div class="life">${esc(p.born_text || yr(p.born))}${p.died_text ? ` — ${esc(p.died_text)}` : ''}</div>
+                <div class="life">${esc(p.born_text || life(p))}${p.died_text ? ` — ${esc(p.died_text)}` : ''}</div>
+                <div class="life" style="margin-top:-8px">Born in ${esc(p.country || '?')}${p.country_now && p.country_now !== p.country ? ` (now ${esc(p.country_now)})` : ''} · ${esc(p.region)}</div>
                 <p class="summary">${esc(p.summary)}</p>
                 <p style="margin-top:10px" class="links">
                     ${p.mactutor ? `<a class="plink" href="${MT(p.id)}" target="_blank" rel="noopener">MacTutor ↗</a>` : ''}

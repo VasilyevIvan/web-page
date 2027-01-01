@@ -81,6 +81,8 @@ def read_people():
                 p['id'] = v
             elif k == 'obs':
                 p['obs'] = v
+            elif k == 'country':
+                p['country'] = v
             elif k == 'skip':
                 p['skip'] = [x.strip() for x in v.split(',')]
         if not p['match']:
@@ -241,11 +243,11 @@ def wikidata(qids):
     tag = hashlib.sha1(key.encode()).hexdigest()[:10]
     vals = ' '.join(f'("{i}" wd:{qids[i]})' for i in ids)
     base = sparql(f'''
-SELECT ?mt ?p ?pLabel ?desc ?birth ?death ?bpLabel ?bc ?bcountryLabel ?dpLabel ?dc WHERE {{
+SELECT ?mt ?p ?pLabel ?desc ?birth ?death ?bpLabel ?bc ?bcountryLabel ?cs1 ?cs2 ?dpLabel ?dc WHERE {{
   VALUES (?mt ?p) {{ {vals} }}
   OPTIONAL {{ ?p wdt:P569 ?birth }} OPTIONAL {{ ?p wdt:P570 ?death }}
   OPTIONAL {{ ?p schema:description ?desc FILTER(lang(?desc) = "en") }}
-  OPTIONAL {{ ?p wdt:P19 ?bp . OPTIONAL {{ ?bp wdt:P625 ?bc }} OPTIONAL {{ ?bp wdt:P17 ?bcountry }} }}
+  OPTIONAL {{ ?p wdt:P19 ?bp . OPTIONAL {{ ?bp wdt:P625 ?bc }} OPTIONAL {{ ?bp p:P17 ?cs . ?cs ps:P17 ?bcountry . OPTIONAL {{ ?cs pq:P580 ?cs1 }} OPTIONAL {{ ?cs pq:P582 ?cs2 }} }} }}
   OPTIONAL {{ ?p wdt:P20 ?dp . OPTIONAL {{ ?dp wdt:P625 ?dc }} }}
   SERVICE wikibase:label {{ bd:serviceParam wikibase:language "en". }}
 }}''', f'base-{tag}')
@@ -280,7 +282,8 @@ SELECT ?mt ?rel ?oLabel ?omt WHERE {{
         if v(b, 'desc'): d.setdefault('desc', v(b, 'desc'))
         if v(b, 'birth'): d.setdefault('born', year(v(b, 'birth'))); d.setdefault('born_date', v(b, 'birth')[:10])
         if v(b, 'death'): d.setdefault('died', year(v(b, 'death'))); d.setdefault('died_date', v(b, 'death')[:10])
-        if v(b, 'bcountryLabel'): d.setdefault('country', v(b, 'bcountryLabel'))
+        if v(b, 'bcountryLabel'):
+            d.setdefault('countries', set()).add((v(b, 'bcountryLabel'), year(v(b, 'cs1')), year(v(b, 'cs2'))))
         for kind, lab, c in (('born', 'bpLabel', 'bc'), ('died', 'dpLabel', 'dc')):
             pt = point(v(b, c))
             if pt and not any(p['kind'] == kind for p in d['places']):
@@ -306,7 +309,29 @@ SELECT ?mt ?rel ?oLabel ?omt WHERE {{
                 if not v(b, 'omt'): continue
                 lab = v(b, 'omt').replace('_', ' ')
             (d['advisors'] if r == 'advisor' else d['students'])[lab] = v(b, 'omt')
+    for d in out.values():
+        cs, born = d.pop('countries', set()), d.get('born')
+        if not cs: continue
+        then = [c for c, a, z in cs if born is not None and (a is not None or z is not None)
+                and (a is None or a <= born) and (z is None or born <= z)]
+        now = [c for c, a, z in cs if z is None]
+        d['country'] = (then or now or [c for c, _, _ in cs])[0]
+        d['country_now'] = (now or [d['country']])[0]
     return out
+
+
+OLD_NAMES = [('Kaliningrad', None, 1946, 'Königsberg'), ('Saint Petersburg', 1914, 1924, 'Petrograd'),
+             ('Saint Petersburg', 1924, 1991, 'Leningrad'), ('Volgograd', 1925, 1961, 'Stalingrad'),
+             ('Nizhny Novgorod', 1932, 1990, 'Gorky'), ('Yekaterinburg', 1924, 1991, 'Sverdlovsk'),
+             ('Wrocław', None, 1945, 'Breslau'), ('Gdańsk', None, 1945, 'Danzig'), ('Chemnitz', 1953, 1990, 'Karl-Marx-Stadt')]
+
+
+def historical_name(name, y):
+    if not name or y is None: return name
+    for now, a, z, old in OLD_NAMES:
+        if now in name and (a is None or a <= y) and y < z:
+            return name.replace(now, old)
+    return name
 
 
 def region(p, lat, lon, born):
@@ -549,6 +574,10 @@ def main():
         print(' ', p['id'])
         m, w = (mactutor(p['id']) if p['mt'] else {}), wd.get(p['id'], {})
         places = w.get('places', [])
+        for x in places:  # the city's name at the time
+            y = w.get('born') if x['kind'] == 'born' else w.get('died') if x['kind'] == 'died' else x.get('from')
+            x['name'] = historical_name(x['name'], y)
+            if x.get('city'): x['city'] = historical_name(x['city'], y)
         # the region where most of their places are; a tie goes to the birthplace
         born = next((x for x in places if x['kind'] == 'born'), places[0] if places else None)
         votes = {}
@@ -557,7 +586,7 @@ def main():
             votes[r] = votes.get(r, 0) + 1
         home = region(p, born['lat'], born['lon'], w.get('born')) if born else None
         best = max(votes.values()) if votes else 0
-        reg = home if home and votes.get(home) == best else (max(votes, key=votes.get) if votes else region(p, None, None, None))
+        reg = home or (max(votes, key=votes.get) if votes else region(p, None, None, None))  # by birthplace
         mentions = {}
         for mid in m.get('mlinks', []):
             if mid != p['id']:
@@ -568,7 +597,7 @@ def main():
             'full_name': m.get('name'),
             'born': w.get('born'), 'died': w.get('died'), 'born_date': w.get('born_date'), 'died_date': w.get('died_date'),
             'born_text': m.get('born_text'), 'died_text': m.get('died_text'),
-            'country': w.get('country'), 'region': p.get('region') or reg,
+            'country': p.get('country') or w.get('country'), 'country_now': w.get('country_now'), 'region': p.get('region') or reg,
             'summary': m.get('summary') or (w.get('desc', '').capitalize() + '.' if w.get('desc') else ''), 'mactutor': p['mt'], 'bio': m.get('bio', ''), 'quotes': m.get('quotes', []),
             'portrait': m.get('portrait'), 'facts': p['facts'],
             'places': places,
